@@ -1,0 +1,15 @@
+
+fastapi
+uvicorn[standard]
+pydantic
+pydantic-settings
+python-dotenv
+httpx
+requests
+Pillow
+python-multipart
+sqlalchemy
+aiofiles
+celery
+redis
+pytest
