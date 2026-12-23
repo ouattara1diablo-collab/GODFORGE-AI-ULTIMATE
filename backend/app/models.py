@@ -1,36 +1,36 @@
 
+from datetime import datetime, timezone
+from typing import Any, Optional
 from pydantic import BaseModel, Field
-from typing import Optional, Literal
 
 
-class GenerationRequest(BaseModel):
-    prompt: str = Field(min_length=5, max_length=10000)
-    category: Literal[
-        "game", "image", "video", "anime",
-        "manga", "audio", "story", "auto"
-    ] = "auto"
+class GenerateRequest(BaseModel):
+    prompt: str = Field(min_length=3, max_length=10000)
+    category: str = "game"
     platform: str = "android"
     quality: str = "high"
     engine: str = "auto"
 
 
-class GenerationResponse(BaseModel):
+class GenerateResponse(BaseModel):
     job_id: str
     status: str
     message: str
-    category: str
-    selected_engine: Optional[str] = None
 
 
 class JobStatus(BaseModel):
     job_id: str
     status: str
-    progress: int = 0
-    message: str = ""
-
-
-class EngineInfo(BaseModel):
-    name: str
     category: str
-    available: bool
-    description: str
+    prompt: str
+    created_at: datetime
+    result: Optional[dict[str, Any]] = None
+    error: Optional[str] = None
+
+
+class HealthResponse(BaseModel):
+    status: str
+    app: str
+    timestamp: datetime = Field(
+        default_factory=lambda: datetime.now(timezone.utc)
+    )
