@@ -1,30 +1,27 @@
 
-import os
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    APP_NAME: str = "GODFORGE AI ULTIMATE"
-    APP_VERSION: str = "1.0.0"
-    DEBUG: bool = False
+    app_name: str = "GODFORGE AI ULTIMATE"
+    environment: str = "development"
+    debug: bool = True
 
-    API_HOST: str = "0.0.0.0"
-    API_PORT: int = 8000
+    openai_api_key: str = ""
+    google_api_key: str = ""
+    anthropic_api_key: str = ""
+    replicate_api_token: str = ""
+    fal_api_key: str = ""
 
-    OPENAI_API_KEY: str = ""
-    GOOGLE_API_KEY: str = ""
-    ANTHROPIC_API_KEY: str = ""
-    REPLICATE_API_TOKEN: str = ""
-    FAL_API_KEY: str = ""
+    database_url: str = "sqlite:///./godforge.db"
+    generated_dir: str = "generated"
+    max_jobs: int = 5
 
-    DATABASE_URL: str = "sqlite:///./godforge.db"
-
-    GENERATED_DIR: str = "generated"
-    MAX_GENERATION_JOBS: int = 3
-
-    MODEL_CONFIG = SettingsConfigDict(
+    model_config = SettingsConfigDict(
         env_file=".env",
-        extra="ignore"
+        env_file_encoding="utf-8",
+        extra="ignore",
+        case_sensitive=False,
     )
 
 
