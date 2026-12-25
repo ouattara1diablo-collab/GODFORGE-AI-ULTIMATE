@@ -4,13 +4,11 @@ from threading import Lock
 from uuid import uuid4
 from typing import Any
 
-from .models import GenerateRequest
-
 JOBS: dict[str, dict[str, Any]] = {}
 JOBS_LOCK = Lock()
 
 
-def create_job(request: GenerateRequest) -> dict[str, Any]:
+def create_job(request) -> dict[str, Any]:
     job_id = str(uuid4())
 
     job = {
@@ -20,7 +18,6 @@ def create_job(request: GenerateRequest) -> dict[str, Any]:
         "prompt": request.prompt,
         "platform": request.platform,
         "quality": request.quality,
-        "engine": request.engine,
         "created_at": datetime.now(timezone.utc),
         "result": None,
         "error": None,
@@ -32,7 +29,7 @@ def create_job(request: GenerateRequest) -> dict[str, Any]:
     return job
 
 
-def get_job(job_id: str) -> dict[str, Any] | None:
+def get_job(job_id: str):
     with JOBS_LOCK:
         return JOBS.get(job_id)
 
@@ -40,9 +37,9 @@ def get_job(job_id: str) -> dict[str, Any] | None:
 def update_job(
     job_id: str,
     status: str,
-    result: dict[str, Any] | None = None,
-    error: str | None = None,
-) -> dict[str, Any] | None:
+    result=None,
+    error=None,
+):
     with JOBS_LOCK:
         job = JOBS.get(job_id)
 
@@ -50,12 +47,16 @@ def update_job(
             return None
 
         job["status"] = status
-        job["result"] = result
-        job["error"] = error
 
-        return job
+        if result is not None:
+            job["result"] = result
+
+        if error is not None:
+            job["error"] = error
+
+        return job.copy()
 
 
-def list_jobs() -> list[dict[str, Any]]:
+def list_jobs():
     with JOBS_LOCK:
-        return list(JOBS.values())
+        return [job.copy() for job in JOBS.values()]
