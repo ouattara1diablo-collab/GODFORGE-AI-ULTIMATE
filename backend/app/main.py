@@ -9,14 +9,13 @@ from .models import (
     HealthResponse,
     JobStatus,
 )
-from .orchestrator import create_job, get_job, list_jobs
-
+from .orchestrator import create_job, get_job, list_jobs, update_job
+from .ai import generate_ai_response
 
 app = FastAPI(
     title=settings.app_name,
     description="API centrale de GODFORGE AI ULTIMATE",
     version="1.0.0",
-    debug=settings.debug,
 )
 
 app.add_middleware(
@@ -27,15 +26,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-
-ENGINES = [
-    "auto",
-    "godot",
-    "unreal",
-    "unity",
-    "cocos",
-    "defold",
-]
+ENGINES = ["auto", "godot", "unreal", "unity", "cocos", "defold"]
 
 
 @app.get("/")
@@ -43,53 +34,58 @@ def home():
     return {
         "app": settings.app_name,
         "status": "online",
-        "message": "Bienvenue sur GODFORGE AI ULTIMATE",
+        "message": "GODFORGE AI ULTIMATE est prêt.",
         "documentation": "/docs",
     }
 
 
 @app.get("/health", response_model=HealthResponse)
 def health():
-    return HealthResponse(
-        status="online",
-        app=settings.app_name,
-    )
+    return HealthResponse(status="online", app=settings.app_name)
 
 
 @app.get("/engines")
 def engines():
-    return {
-        "engines": ENGINES,
-        "default": "auto",
-    }
+    return {"engines": ENGINES, "default": "auto"}
 
 
 @app.post("/generate", response_model=GenerateResponse)
-def generate(request: GenerateRequest):
-    if request.category not in {
-        "game",
-        "image",
-        "video",
-        "anime",
-        "manga",
-        "story",
-        "audio",
-    }:
-        raise HTTPException(
-            status_code=400,
-            detail="Catégorie de création non prise en charge.",
-        )
-
+async def generate(request: GenerateRequest):
     job = create_job(request)
 
-    return GenerateResponse(
-        job_id=job["job_id"],
-        status=job["status"],
-        message=(
-            "Demande reçue. Le travail est enregistré "
-            "et attend son moteur de génération."
-        ),
-    )
+    update_job(job["job_id"], "running")
+
+    try:
+        result = await generate_ai_response(
+            description=request.prompt,
+            category=request.category,
+            platform=request.platform,
+            quality=request.quality,
+        )
+
+        update_job(
+            job["job_id"],
+            "completed",
+            result=result,
+        )
+
+        return GenerateResponse(
+            job_id=job["job_id"],
+            status="completed",
+            message=result["response"],
+        )
+
+    except Exception as error:
+        update_job(
+            job["job_id"],
+            "failed",
+            error=str(error),
+        )
+
+        raise HTTPException(
+            status_code=502,
+            detail=f"Échec du moteur IA : {error}",
+        )
 
 
 @app.get("/jobs")
